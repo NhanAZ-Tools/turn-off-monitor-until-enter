@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate on Windows PowerShell 5.1
+    runs-on: windows-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate PowerShell syntax
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path '.\TurnOffMonitorUntilEnter.ps1'),
+              [ref] $tokens,
+              [ref] $errors
+          ) | Out-Null
+
+          if ($errors.Count -gt 0) {
+              $errors | Format-List | Out-String | Write-Error
+          }
+
+      - name: Run safe native API validation
+        shell: powershell
+        run: |
+          .\TurnOffMonitorUntilEnter.ps1 -DryRun
